@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FaceTrack – Dashboard</title>
+  <link rel="icon" href="/static/images/icons/favicon.ico" />
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #0f1117;
+      --surface:  #1a1d27;
+      --card:     #21253a;
+      --border:   #2e3350;
+      --accent:   #4f8cff;
+      --accent2:  #00e5a0;
+      --danger:   #ff5c5c;
+      --text:     #e8eaf6;
+      --muted:    #7b82a8;
+      --radius:   12px;
+      --shadow:   0 4px 24px rgba(0,0,0,0.4);
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Nav ──────────────────────────────────────────────────────── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 64px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-brand {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--accent);
+    }
+    .nav-brand span { color: var(--accent2); }
+    .nav-links { display: flex; gap: 1.5rem; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-badge {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* ── Layout ───────────────────────────────────────────────────── */
+    .layout { display: flex; flex: 1; }
+    aside {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      flex-shrink: 0;
+    }
+    .sidebar-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 0.75rem 0.75rem 0.25rem;
+    }
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: background 0.15s, color 0.15s;
+      cursor: pointer;
+    }
+    .sidebar-item:hover, .sidebar-item.active {
+      background: var(--card);
+      color: var(--text);
+    }
+    .sidebar-item.active { color: var(--accent); font-weight: 600; }
+    .sidebar-icon { font-size: 1rem; width: 1.2rem; text-align: center; }
+
+    main { flex: 1; padding: 2rem; overflow-y: auto; }
+    .page-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+    .page-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.75rem; }
+
+    /* ── Stat cards ───────────────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 2rem; font-weight: 700; }
+    .stat-delta { font-size: 0.8rem; color: var(--accent2); }
+    .stat-card.accent-blue  .stat-value { color: var(--accent); }
+    .stat-card.accent-green .stat-value { color: var(--accent2); }
+    .stat-card.accent-red   .stat-value { color: var(--danger); }
+
+    /* ── Panels ───────────────────────────────────────────────────── */
+    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem; }
+    @media (max-width: 900px) { .panels { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .panel-action {
+      font-size: 0.8rem;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    /* ── Table ────────────────────────────────────────────────────── */
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+    th {
+      text-align: left;
+      padding: 0.6rem 1rem;
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* ── Badges ───────────────────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-green  { background: rgba(0,229,160,0.15); color: var(--accent2); }
+    .badge-blue   { background: rgba(79,140,255,0.15); color: var(--accent); }
+    .badge-red    { background: rgba(255,92,92,0.15);  color: var(--danger); }
+    .badge-gray   { background: rgba(123,130,168,0.15); color: var(--muted); }
+
+    /* ── Confidence bar ───────────────────────────────────────────── */
+    .conf-bar { display: flex; align-items: center; gap: 0.5rem; }
+    .conf-track { flex: 1; height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .conf-fill  { height: 100%; border-radius: 999px; background: var(--accent2); }
+    .conf-label { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+
+    /* ── Camera panel ─────────────────────────────────────────────── */
+    .camera-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem;
+      gap: 1rem;
+    }
+    .camera-viewport {
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 4/3;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--border);
+    }
+    #camera-video { width: 100%; height: 100%; object-fit: cover; }
+    .camera-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .cam-icon { font-size: 2.5rem; }
+    .scan-controls { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; }
+
+    /* ── Buttons ──────────────────────────────────────────────────── */
+    .btn {
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-success { background: var(--accent2); color: #0f1117; }
+    .btn-danger  { background: var(--danger);  color: #fff; }
+    .btn-ghost   { background: var(--border);  color: var(--text); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Scan result toast ────────────────────────────────────────── */
+    #scan-result {
+      width: 100%;
+      max-width: 420px;
+      min-height: 48px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 0.85rem;
+      display: none;
+    }
+    #scan-result.show { display: block; }
+    #scan-result.success { border-color: var(--accent2); }
+    #scan-result.unknown { border-color: var(--danger); }
+
+    /* ── Pulse animation for live indicator ───────────────────────── */
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .live-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      background: var(--accent2);
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 1.5s infinite;
+    }
+    .scanning-active .live-dot { animation: pulse 0.6s infinite; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">Face<span>Track</span></div>
+  <div class="nav-links">
+    <a href="/docs" target="_blank">API Docs</a>
+    <a href="https://github.com/hassansaleem-aptly/facetrack" target="_blank">GitHub</a>
+  </div>
+  <span class="nav-badge" id="live-badge">● Live</span>
+</nav>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="sidebar-label">Main</div>
+    <a class="sidebar-item active" onclick="showView('dashboard')">
+      <span class="sidebar-icon">📊</span> Dashboard
+    </a>
+    <a class="sidebar-item" onclick="showView('scan')">
+      <span class="sidebar-icon">📷</span> Live Scan
+    </a>
+    <a class="sidebar-item" onclick="showView('persons')">
+      <span class="sidebar-icon">👤</span> Persons
+    </a>
+    <a class="sidebar-item" onclick="showView('reports')">
+      <span class="sidebar-icon">📄</span> Reports
+    </a>
+    <div class="sidebar-label">Settings</div>
+    <a class="sidebar-item" href="/docs" target="_blank">
+      <span class="sidebar-icon">⚡</span> API Explorer
+    </a>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- ── DASHBOARD VIEW ────────────────────────────────────────── -->
+    <div id="view-dashboard">
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">Real-time attendance overview — <span id="today-date"></span></div>
+
+      <div class="stats-grid">
+        <div class="stat-card accent-blue">
+          <div class="stat-label">Present Today</div>
+          <div class="stat-value" id="stat-present">—</div>
+          <div class="stat-delta">↑ from yesterday</div>
+        </div>
+        <div class="stat-card accent-green">
+          <div class="stat-label">Registered Persons</div>
+          <div class="stat-value" id="stat-persons">—</div>
+          <div class="stat-delta">Active enrollments</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Unknown Detections</div>
+          <div class="stat-value accent-red" id="stat-unknown">0</div>
+          <div class="stat-delta">Last 24 hours</div>
+        </div>
+        <div class="stat-card accent-green">
+          <div class="stat-label">Avg Confidence</div>
+          <div class="stat-value" id="stat-conf">—</div>
+          <div class="stat-delta">Recognition accuracy</div>
+        </div>
+      </div>
+
+      <div class="panels">
+        <div class="panel">
+          <div class="panel-header">
+            Today's Attendance
+            <a class="panel-action" onclick="showView('reports')">Export →</a>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Time</th>
+                <th>Session</th>
+                <th>Confidence</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-tbody">
+              <tr><td colspan="4" style="color:var(--muted);text-align:center;padding:2rem">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">Registered Persons
+            <a class="panel-action" onclick="showView('persons')">View all →</a>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Name</th><th>ID</th><th>Role</th><th>Status</th></tr>
+            </thead>
+            <tbody id="persons-tbody">
+              <tr><td colspan="4" style="color:var(--muted);text-align:center;padding:2rem">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SCAN VIEW ─────────────────────────────────────────────── -->
+    <div id="view-scan" style="display:none">
+      <div class="page-title">Live Attendance Scan</div>
+      <div class="page-sub">Capture a frame and send it to the recognition engine.</div>
+
+      <div class="panel" style="max-width:520px">
+        <div class="panel-header">
+          <span><span class="live-dot" id="scan-dot"></span> Camera Feed</span>
+          <span id="session-indicator" style="font-size:0.8rem;color:var(--muted)">Session: General</span>
+        </div>
+        <div class="camera-wrap">
+          <div class="camera-viewport">
+            <video id="camera-video" autoplay muted playsinline></video>
+            <canvas id="camera-canvas" style="display:none"></canvas>
+            <div class="camera-overlay" id="cam-placeholder">
+              <span class="cam-icon">📷</span>
+              <span>Camera not started</span>
+            </div>
+          </div>
+          <div class="scan-controls">
+            <button class="btn btn-primary" onclick="startCamera()">Start Camera</button>
+            <button class="btn btn-success" onclick="captureAndScan()" id="btn-scan" disabled>Scan Frame</button>
+            <button class="btn btn-ghost" onclick="stopCamera()">Stop</button>
+          </div>
+          <div id="scan-result"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PERSONS VIEW ──────────────────────────────────────────── -->
+    <div id="view-persons" style="display:none">
+      <div class="page-title">Registered Persons</div>
+      <div class="page-sub">All enrolled identities in the recognition database.</div>
+      <div class="panel">
+        <div class="panel-header">All Persons
+          <button class="btn btn-primary btn-sm" style="font-size:0.8rem;padding:4px 12px"
+                  onclick="loadPersons()">↻ Refresh</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Full Name</th><th>Person ID</th><th>Department</th><th>Role</th><th>Status</th><th>Registered</th></tr>
+          </thead>
+          <tbody id="all-persons-tbody">
+            <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:2rem">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── REPORTS VIEW ──────────────────────────────────────────── -->
+    <div id="view-reports" style="display:none">
+      <div class="page-title">Reports & Export</div>
+      <div class="page-sub">Download attendance data as CSV or Excel for any date range.</div>
+      <div class="panel" style="max-width:480px">
+        <div class="panel-header">Export Attendance</div>
+        <div style="padding:1.25rem;display:flex;flex-direction:column;gap:1rem">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+            <div>
+              <label style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:4px">Start Date</label>
+              <input type="date" id="export-start" style="width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:0.5rem;border-radius:6px;font-size:0.9rem" />
+            </div>
+            <div>
+              <label style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:4px">End Date</label>
+              <input type="date" id="export-end" style="width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:0.5rem;border-radius:6px;font-size:0.9rem" />
+            </div>
+          </div>
+          <div style="display:flex;gap:0.75rem">
+            <button class="btn btn-primary" onclick="exportReport('csv')" style="flex:1">⬇ Download CSV</button>
+            <button class="btn btn-ghost"   onclick="exportReport('excel')" style="flex:1">⬇ Download Excel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  /* ── View router ──────────────────────────────────────────────── */
+  const views = ['dashboard','scan','persons','reports'];
+  function showView(name) {
+    views.forEach(v => {
+      document.getElementById('view-'+v).style.display = v===name ? '' : 'none';
+    });
+    document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+    if (name === 'dashboard') loadDashboard();
+    if (name === 'persons')   loadPersons();
+  }
+
+  /* ── Date ─────────────────────────────────────────────────────── */
+  const today = new Date();
+  document.getElementById('today-date').textContent = today.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const iso = today.toISOString().split('T')[0];
+  document.getElementById('export-start').value = iso;
+  document.getElementById('export-end').value   = iso;
+
+  /* ── Fetch helpers ────────────────────────────────────────────── */
+  async function apiFetch(path) {
+    try {
+      const r = await fetch(path);
+      return r.ok ? r.json() : null;
+    } catch { return null; }
+  }
+
+  /* ── Dashboard ────────────────────────────────────────────────── */
+  async function loadDashboard() {
+    const [att, persons] = await Promise.all([
+      apiFetch('/api/attendance/today'),
+      apiFetch('/api/persons/'),
+    ]);
+
+    if (att) {
+      document.getElementById('stat-present').textContent = att.count ?? '—';
+      const confs = (att.records||[]).map(r=>r.confidence).filter(Boolean);
+      document.getElementById('stat-conf').textContent = confs.length
+        ? (confs.reduce((a,b)=>a+b,0)/confs.length*100).toFixed(0)+'%'
+        : '—';
+      renderAttendance(att.records || []);
+    }
+
+    if (persons) {
+      document.getElementById('stat-persons').textContent = persons.length;
+      renderPersonsMini(persons.slice(0,8));
+    }
+  }
+
+  function renderAttendance(records) {
+    const tbody = document.getElementById('attendance-tbody');
+    if (!records.length) {
+      tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:2rem">No attendance recorded yet today.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = records.map(r => {
+      const conf = r.confidence ? Math.round(r.confidence*100) : 100;
+      const time = r.marked_at ? r.marked_at.split('T')[1]?.slice(0,5) || r.marked_at.slice(11,16) : '—';
+      return `<tr>
+        <td><strong>${r.full_name||r.person_id}</strong></td>
+        <td style="color:var(--muted)">${time}</td>
+        <td><span class="badge badge-blue">${r.session_label||'General'}</span></td>
+        <td>
+          <div class="conf-bar">
+            <div class="conf-track"><div class="conf-fill" style="width:${conf}%"></div></div>
+            <span class="conf-label">${conf}%</span>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderPersonsMini(persons) {
+    const tbody = document.getElementById('persons-tbody');
+    if (!persons.length) {
+      tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:2rem">No persons registered yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = persons.map(p => `<tr>
+      <td><strong>${p.full_name}</strong></td>
+      <td style="color:var(--muted);font-size:0.82rem">${p.person_id}</td>
+      <td><span class="badge badge-gray">${p.role}</span></td>
+      <td><span class="badge ${p.is_active?'badge-green':'badge-red'}">${p.is_active?'Active':'Inactive'}</span></td>
+    </tr>`).join('');
+  }
+
+  /* ── Persons full list ────────────────────────────────────────── */
+  async function loadPersons() {
+    const persons = await apiFetch('/api/persons/?active_only=false');
+    const tbody = document.getElementById('all-persons-tbody');
+    if (!persons || !persons.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:2rem">No persons registered.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = persons.map(p => `<tr>
+      <td><strong>${p.full_name}</strong></td>
+      <td style="color:var(--muted);font-size:0.82rem">${p.person_id}</td>
+      <td>${p.department||'—'}</td>
+      <td><span class="badge badge-blue">${p.role}</span></td>
+      <td><span class="badge ${p.is_active?'badge-green':'badge-red'}">${p.is_active?'Active':'Inactive'}</span></td>
+      <td style="color:var(--muted);font-size:0.82rem">${p.registered_at?.slice(0,10)||'—'}</td>
+    </tr>`).join('');
+  }
+
+  /* ── Camera / scan ────────────────────────────────────────────── */
+  let stream = null;
+  async function startCamera() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const video = document.getElementById('camera-video');
+      video.srcObject = stream;
+      document.getElementById('cam-placeholder').style.display = 'none';
+      document.getElementById('btn-scan').disabled = false;
+    } catch(e) {
+      alert('Camera access denied or unavailable: ' + e.message);
+    }
+  }
+
+  function stopCamera() {
+    if (stream) { stream.getTracks().forEach(t=>t.stop()); stream = null; }
+    document.getElementById('camera-video').srcObject = null;
+    document.getElementById('cam-placeholder').style.display = '';
+    document.getElementById('btn-scan').disabled = true;
+  }
+
+  async function captureAndScan() {
+    const video  = document.getElementById('camera-video');
+    const canvas = document.getElementById('camera-canvas');
+    const result = document.getElementById('scan-result');
+
+    canvas.width  = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+
+    canvas.toBlob(async blob => {
+      const fd = new FormData();
+      fd.append('file', blob, 'frame.jpg');
+      fd.append('session_label', 'General');
+      fd.append('location',      'Dashboard Kiosk');
+
+      result.className = 'show';
+      result.textContent = '🔍 Scanning…';
+
+      try {
+        const res = await fetch('/api/attendance/scan-frame', { method: 'POST', body: fd });
+        const data = await res.json();
+
+        if (data.attendance_marked?.length) {
+          result.className = 'show success';
+          result.innerHTML = data.attendance_marked.map(f =>
+            `✅ <strong>${f.person_id}</strong> marked present — ${Math.round(f.confidence*100)}% confidence`
+          ).join('<br>');
+          loadDashboard();
+        } else if (data.faces_recognised > 0) {
+          result.className = 'show';
+          result.textContent = '⚠ Face recognised but already marked in the last 60 seconds.';
+        } else if (data.faces_detected > 0) {
+          result.className = 'show unknown';
+          result.textContent = '❓ Unknown face detected — not enrolled in the system.';
+        } else {
+          result.className = 'show';
+          result.textContent = '🙈 No faces detected in frame. Try better lighting.';
+        }
+      } catch(e) {
+        result.className = 'show unknown';
+        result.textContent = '⚠ Error contacting API: ' + e.message;
+      }
+    }, 'image/jpeg', 0.92);
+  }
+
+  /* ── Reports export ───────────────────────────────────────────── */
+  function exportReport(format) {
+    const start = document.getElementById('export-start').value;
+    const end   = document.getElementById('export-end').value;
+    if (!start || !end) { alert('Please select a date range.'); return; }
+    window.open(`/api/reports/export/${format}?start_date=${start}&end_date=${end}`, '_blank');
+  }
+
+  /* ── Init ─────────────────────────────────────────────────────── */
+  loadDashboard();
+</script>
+</body>
+</html>
